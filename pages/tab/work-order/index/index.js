@@ -34,6 +34,14 @@ Page({
     this.loadPackages()
   },
 
+  onShow() {
+    if (app.globalData.workOrderListNeedsRefresh) {
+      app.globalData.workOrderListNeedsRefresh = false
+      this.setData({ pageIndex: 1 })
+      this.loadPackages()
+    }
+  },
+
   // 启用下拉刷新
   onPullDownRefresh() {
     this.setData({ pageIndex: 1 })

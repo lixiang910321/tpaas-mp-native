@@ -217,6 +217,89 @@
   border: none;
 }
 
+.btn-unable-repair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 96rpx;
+  border-radius: 16rpx;
+  background: #c83838;
+  color: #ffffff;
+  font-size: 32rpx;
+  font-weight: 500;
+}
+
+.btn-unable-repair::after {
+  border: none;
+}
+
+.return-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32rpx;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.return-dialog {
+  width: 100%;
+  max-width: 640rpx;
+  padding: 32rpx;
+  box-sizing: border-box;
+  border-radius: 16rpx;
+  background: #ffffff;
+}
+
+.return-title, .return-label, .return-count {
+  display: block;
+}
+
+.return-title {
+  margin-bottom: 32rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.return-label {
+  margin-bottom: 16rpx;
+  font-size: 28rpx;
+}
+
+.return-reason {
+  width: 100%;
+  height: 200rpx;
+  padding: 20rpx;
+  box-sizing: border-box;
+  border: 1rpx solid #dddddd;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+}
+
+.return-count {
+  margin: 12rpx 0 24rpx;
+  color: #777777;
+  text-align: right;
+  font-size: 24rpx;
+}
+
+.return-actions {
+  display: flex;
+  gap: 24rpx;
+}
+
+.return-actions button {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
 /* 人员标签 */
 .personnel-tags {
   display: flex;
