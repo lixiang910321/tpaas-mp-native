@@ -18,7 +18,7 @@ function sanitizeLogData(data) {
     const source = typeof data === 'string' ? JSON.parse(data) : data
     return JSON.parse(JSON.stringify(source, (key, value) => {
       const normalizedKey = String(key).toLowerCase()
-      if (normalizedKey.includes('token') || normalizedKey === 'authorization' || normalizedKey.includes('password') || normalizedKey.includes('secret')) {
+      if (normalizedKey.includes('token') || normalizedKey === 'authorization' || normalizedKey.includes('password') || normalizedKey.includes('secret') || normalizedKey === 'wecomlogincode') {
         return '[REDACTED]'
       }
       return value
@@ -146,6 +146,9 @@ function handle401() {
   try {
     const app = getApp()
     if (app && app.clearLoginInfo) {
+      const pages = getCurrentPages()
+      const link = pages[pages.length - 1]?.workOrderLink
+      if (link) app.globalData.pendingWorkOrderLink = link
       app.clearLoginInfo()
     }
   } catch (e) {

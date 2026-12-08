@@ -1,3 +1,5 @@
+const { readWorkOrderLink, openLoginForWorkOrder } = require('../../../../utils/work-order-link.js')
+
 Page({
   data: {
     loading: true,
@@ -8,16 +10,35 @@ Page({
   },
 
   onLoad(options) {
-    const workOrderId = options.id ? decodeURIComponent(String(options.id)) : ''
+    this.workOrderLink = readWorkOrderLink(options)
+    const workOrderId = /^\d{1,19}$/.test(String(options.id || '')) ? String(options.id) : ''
     this.setData({ workOrderId })
-    this.loadDetail()
   },
 
-  onShow() {
-    // 从任务详情页或申请页返回时刷新
-    if (this.data.workOrderId) {
+  async onShow() {
+    const app = getApp()
+    const link = this.workOrderLink
+    if (!link) {
       this.loadDetail()
+      return
     }
+    if (!app.checkLogin() || link.tenantId !== String(app.globalData.currentTenant?.id)) {
+      openLoginForWorkOrder(app, link)
+      return
+    }
+    if (link.projectId !== String(app.globalData.currentProject?.id)) {
+      const result = await app.mpPostAuth('/mp/user/project/switch', { projectId: link.projectId }).catch(() => null)
+      const login = result?.result
+      const project = login?.userData?.projects?.find(p => String(p.id) === link.projectId)
+      if (!login?.accessToken || !project) {
+        this.setData({ loading: false, error: '无法打开工单所属项目' })
+        return
+      }
+      app.setLoginInfo({ token: login.accessToken, userInfo: login.userData })
+      app.setProjectInfo(project)
+      app.globalData.dictCache = {}
+    }
+    this.loadDetail()
   },
 
   // 跳转申请工单页面

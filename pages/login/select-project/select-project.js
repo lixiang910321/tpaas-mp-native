@@ -1,3 +1,4 @@
+const { getWeComLoginCode, openAfterLogin } = require('../../../utils/work-order-link.js')
 const DRAFT_KEY = 'tpaas_mp_login_draft'
 const STORAGE_TOKEN = 'tpaas_mp_access_token'
 
@@ -130,9 +131,12 @@ Page({
         loading: false
       })
       
-      // 仅一个项目时默认选中
-      if (projects.length === 1) {
-        this.selectProjectById(projects[0].id)
+      const link = app.globalData.pendingWorkOrderLink
+      const target = link?.tenantId === String(draft.tenantId)
+        ? projects.find(p => p.id === link.projectId)
+        : null
+      if (target || projects.length === 1) {
+        this.selectProjectById((target || projects[0]).id)
       }
     } catch (e) {
       console.error('获取项目列表失败:', e)
@@ -163,11 +167,13 @@ Page({
     
     try {
       const app = getApp()
+      const wecomLoginCode = await getWeComLoginCode()
       const step2 = await app.mpPost('/mp/login/loginStep2', {
         userName: draft.userName,
         password: draft.password,
         tenantId: draft.tenantId != null ? String(draft.tenantId) : null,
         projectId: String(this.data.selectedId),
+        ...(wecomLoginCode ? { wecomLoginCode } : {}),
         remember: 1
       })
       
@@ -213,7 +219,7 @@ Page({
       this.showToast('登录成功')
       
       setTimeout(() => {
-        wx.reLaunch({ url: '/pages/tab/work-order/index/index' })
+        openAfterLogin(app)
       }, 400)
     } catch (error) {
       console.error('登录失败:', error)

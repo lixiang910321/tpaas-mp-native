@@ -29,9 +29,10 @@ Page({
       filteredList: tenantsWithSelected
     })
     
-    // 仅一条时默认选中
-    if (list.length === 1) {
-      this.selectTenantById(list[0].tenantInfoId)
+    const targetTenantId = getApp().globalData.pendingWorkOrderLink?.tenantId
+    const target = list.find(t => String(t.tenantInfoId) === targetTenantId)
+    if (target || list.length === 1) {
+      this.selectTenantById((target || list[0]).tenantInfoId)
     }
   },
 
