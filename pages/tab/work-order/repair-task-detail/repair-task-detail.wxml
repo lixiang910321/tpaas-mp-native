@@ -292,5 +292,22 @@
     <view wx:elif="{{task.status === 60 && isConfirmEmployee && !task.acceptanceResultName}}" class="action-card">
       <button class="btn-success" bindtap="onAccept">验收</button>
     </view>
+    <view wx:if="{{task.status === 30 && task.canUnableRepair}}" class="action-card">
+      <button class="btn-unable-repair" bindtap="onUnableRepair" disabled="{{returning}}">无法维修</button>
+    </view>
   </scroll-view>
+  <view wx:if="{{showReturnDialog}}" class="return-mask" catchtouchmove="stopTouchMove">
+    <view class="return-dialog">
+      <text class="return-title">无法维修</text>
+      <text class="return-label">无法维修原因（必填）</text>
+      <textarea class="return-reason" value="{{returnReason}}" maxlength="500"
+        placeholder="请输入无法维修原因" bindinput="onReturnReasonInput"
+        disabled="{{returning}}" adjust-position="{{true}}" />
+      <text class="return-count">{{returnReason.length}}/500</text>
+      <view class="return-actions">
+        <button class="btn-secondary" bindtap="onCancelReturn" disabled="{{returning}}">取消</button>
+        <button class="btn-unable-repair" bindtap="onSubmitReturn" loading="{{returning}}" disabled="{{returning}}">提交</button>
+      </view>
+    </view>
+  </view>
 </view>

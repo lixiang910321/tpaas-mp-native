@@ -4,7 +4,10 @@ Page({
     error: '',
     task: {},
     taskId: '',
-    isConfirmEmployee: false
+    isConfirmEmployee: false,
+    showReturnDialog: false,
+    returnReason: '',
+    returning: false
   },
 
   TASK_STATUS: {
@@ -66,6 +69,57 @@ Page({
   onAccept() {
     const id = encodeURIComponent(String(this.data.taskId))
     wx.navigateTo({ url: `/pages/tab/work-order/repair-task-acceptance/repair-task-acceptance?id=${id}` })
+  },
+
+  onUnableRepair() {
+    if (this.data.task.status !== 30 || !this.data.task.canUnableRepair || this.data.returning) return
+    this.setData({ showReturnDialog: true, returnReason: '' })
+  },
+
+  onReturnReasonInput(e) {
+    this.setData({ returnReason: e.detail.value })
+  },
+
+  onCancelReturn() {
+    if (!this.data.returning) this.setData({ showReturnDialog: false })
+  },
+
+  stopTouchMove() {},
+
+  async onSubmitReturn() {
+    if (this.data.returning || this.data.task.status !== 30 || !this.data.task.canUnableRepair) return
+    const returnReason = this.data.returnReason.trim()
+    if (!returnReason) {
+      wx.showToast({ title: '请填写无法维修原因', icon: 'none' })
+      return
+    }
+    if (returnReason.length > 500) {
+      wx.showToast({ title: '原因不能超过500个字符', icon: 'none' })
+      return
+    }
+    this.setData({ returning: true })
+    wx.showLoading({ title: '提交中', mask: true })
+    try {
+      const app = getApp()
+      const res = await app.mpPostAuth('/mp/repairTask/unableRepair', {
+        repairTaskId: String(this.data.taskId),
+        returnReason
+      })
+      wx.hideLoading()
+      if (res && Number(res.isSuccess) === 1) {
+        this.setData({ showReturnDialog: false, 'task.canUnableRepair': false })
+        app.globalData.workOrderListNeedsRefresh = true
+        wx.showToast({ title: '已退回任务库', icon: 'success' })
+        wx.switchTab({ url: '/pages/tab/work-order/index/index' })
+      } else {
+        wx.showToast({ title: (res && res.errorMsg) || '退回失败', icon: 'none' })
+      }
+    } catch (e) {
+      wx.hideLoading()
+      wx.showToast({ title: e?.message || '网络错误', icon: 'none' })
+    } finally {
+      this.setData({ returning: false })
+    }
   },
 
   onComplete() {
@@ -133,6 +187,7 @@ Page({
         }
 
         // WXML 不能调用 Page 方法，展示字段需在 setData 前算好
+        task.canUnableRepair = task.status === 30 && !!task.canUnableRepair
         task.statusText = this.getStatusText(task.status)
         task.statusClass = this.getStatusClass(task.status)
         task.reportTimeDisplay = this.formatTime(task.reportTime)
@@ -140,7 +195,6 @@ Page({
         this.setData({ task: task })
         
         // 判断当前用户是否为确认人（控制验收按钮显隐）
-        const app = getApp()
         const currentEmployeeId = app.globalData.employeeId
         const isConfirmEmployee = currentEmployeeId && task.confirmEmployeeId && 
           currentEmployeeId == task.confirmEmployeeId
