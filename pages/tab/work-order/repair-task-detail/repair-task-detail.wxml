@@ -292,7 +292,7 @@
     <view wx:elif="{{task.status === 60 && isConfirmEmployee && !task.acceptanceResultName}}" class="action-card">
       <button class="btn-success" bindtap="onAccept">验收</button>
     </view>
-    <view wx:if="{{task.canUnableRepair}}" class="action-card">
+    <view wx:if="{{task.status === 30 && task.canUnableRepair}}" class="action-card">
       <button class="btn-unable-repair" bindtap="onUnableRepair" disabled="{{returning}}">无法维修</button>
     </view>
   </scroll-view>

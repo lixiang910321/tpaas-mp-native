@@ -72,7 +72,7 @@ Page({
   },
 
   onUnableRepair() {
-    if (!this.data.task.canUnableRepair || this.data.returning) return
+    if (this.data.task.status !== 30 || !this.data.task.canUnableRepair || this.data.returning) return
     this.setData({ showReturnDialog: true, returnReason: '' })
   },
 
@@ -87,7 +87,7 @@ Page({
   stopTouchMove() {},
 
   async onSubmitReturn() {
-    if (this.data.returning || !this.data.task.canUnableRepair) return
+    if (this.data.returning || this.data.task.status !== 30 || !this.data.task.canUnableRepair) return
     const returnReason = this.data.returnReason.trim()
     if (!returnReason) {
       wx.showToast({ title: '请填写无法维修原因', icon: 'none' })
@@ -187,6 +187,7 @@ Page({
         }
 
         // WXML 不能调用 Page 方法，展示字段需在 setData 前算好
+        task.canUnableRepair = task.status === 30 && !!task.canUnableRepair
         task.statusText = this.getStatusText(task.status)
         task.statusClass = this.getStatusClass(task.status)
         task.reportTimeDisplay = this.formatTime(task.reportTime)

@@ -36,7 +36,7 @@ function setup(post = async () => ({ isSuccess: 1 })) {
       target[last] = value
     })
   }
-  page.setData({ taskId: '9223372036854775806', task: { canUnableRepair: true, status: 40 } })
+  page.setData({ taskId: '9223372036854775806', task: { canUnableRepair: true, status: 30 } })
   return { page, app, calls }
 }
 
@@ -47,7 +47,7 @@ test('opening and cancelling requires permission and preserves the task', () => 
   page.onReturnReasonInput({ detail: { value: 'No parts' } })
   page.onCancelReturn()
   assert.equal(page.data.showReturnDialog, false)
-  assert.equal(page.data.task.status, 40)
+  assert.equal(page.data.task.status, 30)
   assert.equal(calls.posts.length, 0)
   page.data.task.canUnableRepair = false
   page.onUnableRepair()
@@ -113,7 +113,7 @@ test('API and network failures preserve the reason for retry', async () => {
 test('detail loading carries server permission and current employee into page state', async () => {
   const { page, app } = setup()
   app.mpGetAuth = async () => ({ isSuccess: 1, result: {
-    status: 40, canUnableRepair: true, confirmEmployeeId: '402', completionPhotoUrls: '["photo.jpg"]'
+    status: 30, canUnableRepair: true, confirmEmployeeId: '402', completionPhotoUrls: '["photo.jpg"]'
   } })
   await page.loadDetail()
   assert.equal(page.data.error, '')
@@ -121,4 +121,22 @@ test('detail loading carries server permission and current employee into page st
   assert.equal(page.data.task.canUnableRepair, true)
   assert.equal(page.data.isConfirmEmployee, true)
   assert.equal(page.data.task.completionPhotoUrls[0], 'photo.jpg')
+})
+
+test('applied and later tasks cannot open or submit unable repair with stale server permission', async () => {
+  for (const status of [40, 50, 60]) {
+    const { page, calls } = setup()
+    page.setData({ task: { status, canUnableRepair: true }, returnReason: 'No parts' })
+    page.onUnableRepair()
+    await page.onSubmitReturn()
+    assert.equal(page.data.showReturnDialog, false)
+    assert.equal(calls.posts.length, 0)
+  }
+})
+
+test('detail reload hides unable repair after application even with stale permission', async () => {
+  const { page, app } = setup()
+  app.mpGetAuth = async () => ({ isSuccess: 1, result: { status: 40, canUnableRepair: true } })
+  await page.loadDetail()
+  assert.equal(page.data.task.canUnableRepair, false)
 })
