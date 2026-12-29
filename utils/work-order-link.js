@@ -32,23 +32,4 @@ function openAfterLogin(app) {
   wx.reLaunch({ url: WORK_ORDER_LIST })
 }
 
-function getWeComLoginCode() {
-  if (typeof wx.qy?.login !== 'function') return Promise.resolve('')
-  return new Promise(resolve => {
-    const timeout = setTimeout(() => resolve(''), 3000)
-    const finish = code => {
-      clearTimeout(timeout)
-      resolve(code || '')
-    }
-    try {
-      wx.qy.login({
-        success: res => finish(res.code),
-        fail: () => finish('')
-      })
-    } catch (e) {
-      finish('')
-    }
-  })
-}
-
-module.exports = { readWorkOrderLink, openLoginForWorkOrder, openAfterLogin, getWeComLoginCode }
+module.exports = { readWorkOrderLink, openLoginForWorkOrder, openAfterLogin }

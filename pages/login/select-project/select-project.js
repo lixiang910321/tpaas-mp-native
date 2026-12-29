@@ -1,4 +1,4 @@
-const { getWeComLoginCode, openAfterLogin } = require('../../../utils/work-order-link.js')
+const { openAfterLogin } = require('../../../utils/work-order-link.js')
 const DRAFT_KEY = 'tpaas_mp_login_draft'
 const STORAGE_TOKEN = 'tpaas_mp_access_token'
 
@@ -167,13 +167,11 @@ Page({
     
     try {
       const app = getApp()
-      const wecomLoginCode = await getWeComLoginCode()
       const step2 = await app.mpPost('/mp/login/loginStep2', {
         userName: draft.userName,
         password: draft.password,
         tenantId: draft.tenantId != null ? String(draft.tenantId) : null,
         projectId: String(this.data.selectedId),
-        ...(wecomLoginCode ? { wecomLoginCode } : {}),
         remember: 1
       })
       
