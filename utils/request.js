@@ -271,7 +271,7 @@ export function mpGet(path, params = {}) {
 /**
  * POST 请求（带认证）
  */
-export function mpPostAuth(path, data = {}) {
+export function mpPostAuth(path, data = {}, { silent = false } = {}) {
   return new Promise((resolve, reject) => {
     const token = wx.getStorageSync(TOKEN_KEY)
     const url = joinUrl(path)
@@ -290,7 +290,7 @@ export function mpPostAuth(path, data = {}) {
           // 检查业务错误
           if (res.data && Number(res.data.isSuccess) !== 1) {
             const errorMsg = res.data.errorMsg || '操作失败'
-            showGlobalError(errorMsg)
+            if (!silent) showGlobalError(errorMsg)
             reject(new Error(errorMsg))
           } else {
             resolve(res.data)
@@ -300,13 +300,13 @@ export function mpPostAuth(path, data = {}) {
           reject(new Error('未登录或登录已过期'))
         } else {
           const errorMsg = res.data.errorMsg || `HTTP ${res.statusCode}`
-          showGlobalError(errorMsg)
+          if (!silent) showGlobalError(errorMsg)
           reject(new Error(errorMsg))
         }
       },
       fail: (err) => {
         logRequestFailure('POST', url, data, err, { authenticated: true })
-        showGlobalError('网络请求失败')
+        if (!silent) showGlobalError('网络请求失败')
         reject(err)
       }
     })

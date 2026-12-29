@@ -1,53 +1,66 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
-const { offerBinding } = require('../utils/wecom-binding')
+const { requireBinding } = require('../utils/wecom-binding')
 const { readWorkOrderLink, prepareDetail, openAfterLogin } = require('../utils/work-order-link')
 const { pages } = require('../app.json')
 
-test('skip, already bound and missing phone do not submit', async () => {
-  const app = { globalData: { token: 'login' } }
-  let prompts = 0
+function setup(bound, accept) {
+  const calls = []
+  const dialogs = []
+  let seq = 0
   global.wx = {
-    showModal(options) {
-      prompts++
-      options.success({ confirm: false })
-    }
+    qy: { login({ success, complete }) { success({ code: 'code' + ++seq }); complete() } },
+    showModal(opts) { dialogs.push(opts); opts.success({ confirm: accept }) },
+    reLaunch({ url }) { calls.push(url) }
   }
-  for (const status of [null, { bound: true }, { bound: false }, { bound: false, mobileHint: '尾号 0000' }]) {
-    assert.equal(await offerBinding(app, status), status)
-  }
-  assert.equal(prompts, 1)
-})
-
-test('personal center fetches state and binds only the current user', async () => {
-  let page
-  global.Page = value => { page = value }
-  require('../pages/tab/mine/index/index')
-  page.setData = fields => Object.assign(page.data, fields)
-  let count = 0
   const app = {
     globalData: { token: 'login' },
-    mpGetAuth: async path => {
-      assert.equal(path, '/mp/user/wecom/status')
-      return { result: { bound: false, mobileHint: '尾号 0000' } }
-    },
-    mpPostAuth: async (path, payload) => {
-      assert.equal(path, '/mp/user/wecom/bind')
-      assert.equal(payload, undefined)
-      count++
-      return { result: { bound: true } }
+    clearLoginInfo() { this.globalData.token = '' },
+    async requestWeCom(action, code) {
+      calls.push([action, code])
+      return { result: { bound: bound || action === 'bind' } }
     }
   }
-  global.getApp = () => app
-  global.wx = {
-    showModal: options => options.success({ confirm: true }),
-    showLoading() {}, hideLoading() {}, showToast() {}
-  }
-  await page.loadBinding()
-  await page.onWecom()
-  await page.onWecom()
-  assert.equal(count, 1)
-  assert.equal(page.data.wecom.bound, true)
+  return { app, calls, dialogs }
+}
+
+test('enterprise login requires confirmation and a fresh code, sharing concurrent checks', async () => {
+  const { app, calls, dialogs } = setup(false, true)
+  assert.deepEqual(await Promise.all([requireBinding(app), requireBinding(app)]), [true, true])
+  assert.equal(dialogs.length, 1)
+  assert.equal(dialogs[0].confirmText, '立即绑定')
+  assert.equal(dialogs[0].cancelText, '退出登录')
+  assert.deepEqual(calls, [['status', 'code1'], ['bind', 'code2']])
+})
+
+test('declining binding logs out without entering the app', async () => {
+  const { app, calls } = setup(false, false)
+  assert.equal(await requireBinding(app), false)
+  assert.equal(app.globalData.token, '')
+  assert.deepEqual(calls, [['status', 'code1'], '/pages/login/login/login'])
+})
+
+test('existing binding needs no confirmation', async () => {
+  const { app, calls, dialogs } = setup(true, false)
+  assert.equal(await requireBinding(app), true)
+  assert.equal(dialogs.length, 0)
+  assert.deepEqual(calls, [['status', 'code1']])
+})
+
+test('normal WeChat does not query or offer binding', async () => {
+  const { app, calls } = setup(false, false)
+  global.wx = {}
+  assert.equal(await requireBinding(app), true)
+  assert.deepEqual(calls, [])
+})
+
+test('failure never proceeds without binding', async () => {
+  const { app, dialogs } = setup(false, false)
+  app.requestWeCom = async () => { throw Error('账号冲突') }
+  assert.equal(await requireBinding(app), false)
+  assert.equal(dialogs[0].confirmText, '重试')
+  assert.equal(dialogs[0].cancelText, '退出登录')
+  assert.equal(app.globalData.token, '')
 })
 
 for (const [kind, detail] of Object.entries({order:'detail', repair:'repair-task-detail', maintenance:'maintenance-task-detail'})) {

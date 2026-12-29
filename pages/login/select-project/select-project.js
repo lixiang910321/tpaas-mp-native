@@ -1,5 +1,5 @@
 const { openAfterLogin } = require('../../../utils/work-order-link.js')
-const { offerBinding } = require('../../../utils/wecom-binding.js')
+const { requireBinding } = require('../../../utils/wecom-binding.js')
 const DRAFT_KEY = 'tpaas_mp_login_draft'
 const STORAGE_TOKEN = 'tpaas_mp_access_token'
 
@@ -216,11 +216,7 @@ Page({
         app.setProjectInfo(currentProject)
       }
       
-      const initial = step2.result.wecomBinding
-      const status = await offerBinding(app, initial).catch(() => initial)
-      if (app.globalData.token !== token) return
-      openAfterLogin(app)
-      if (status?.bound && !initial?.bound) this.showToast('企业微信绑定成功')
+      if (await requireBinding(app)) openAfterLogin(app)
     } catch (error) {
       console.error('登录失败:', error)
     } finally {

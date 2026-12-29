@@ -1,5 +1,16 @@
 // 引入网络请求工具
 const request = require('./utils/request.js')
+const { requireBinding, inWeCom } = require('./utils/wecom-binding.js')
+
+function protectedRequest(send) {
+  return async (...args) => {
+    const app = getApp()
+    if (inWeCom() && app.globalData.token && !await requireBinding(app)) {
+      throw new Error('企业微信身份尚未绑定')
+    }
+    return send(...args)
+  }
+}
 
 App({
   globalData: {
@@ -34,28 +45,38 @@ App({
     }
   },
 
+  onShow() {
+    if (!inWeCom() || !this.globalData.token) return
+    if (this.wecomCheck?.verified) this.wecomCheck = null
+    if (getCurrentPages().length) requireBinding(this)
+  },
+
+  requestWeCom(action, wecomLoginCode) {
+    return request.mpPostAuth('/mp/user/wecom/' + action, { wecomLoginCode }, { silent: true })
+  },
+
   // ========== 全局网络请求方法（所有页面可直接调用 getApp().xxx） ==========
   
   // GET 请求（带认证）
-  mpGetAuth: request.mpGetAuth,
+  mpGetAuth: protectedRequest(request.mpGetAuth),
   
   // GET 请求（无认证）
   mpGet: request.mpGet,
   
   // POST 请求（带认证）
-  mpPostAuth: request.mpPostAuth,
+  mpPostAuth: protectedRequest(request.mpPostAuth),
   
   // POST 请求（无认证）
   mpPost: request.mpPost,
   
   // PUT 请求（带认证）
-  mpPutAuth: request.mpPutAuth,
+  mpPutAuth: protectedRequest(request.mpPutAuth),
   
   // 上传文件
-  mpUploadFile: request.mpUploadFile,
+  mpUploadFile: protectedRequest(request.mpUploadFile),
   
   // 下载文件
-  mpDownloadFile: request.mpDownloadFile,
+  mpDownloadFile: protectedRequest(request.mpDownloadFile),
 
   // 全局方法 - 检查登录
   checkLogin() {
@@ -92,6 +113,7 @@ App({
 
   // 全局方法 - 清除登录信息
   clearLoginInfo() {
+    this.wecomCheck = null
     this.globalData.token = ''
     this.globalData.userInfo = null
     this.globalData.currentProject = null

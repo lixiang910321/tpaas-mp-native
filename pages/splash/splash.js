@@ -1,4 +1,5 @@
 const { isAccessTokenExpired } = require('../../utils/request')
+const { requireBinding } = require('../../utils/wecom-binding')
 
 const HOME_URL = '/pages/tab/work-order/index/index'
 const LOGIN_URL = '/pages/login/login/login'
@@ -8,7 +9,7 @@ Page({
     this.routeByToken()
   },
 
-  routeByToken() {
+  async routeByToken() {
     const token = wx.getStorageSync('tpaas_mp_access_token')
     if (!token || isAccessTokenExpired(token)) {
       try {
@@ -36,6 +37,6 @@ Page({
         app.globalData.projectId = app.globalData.currentProject.id
       }
     }
-    wx.reLaunch({ url: HOME_URL })
+    if (await requireBinding(app)) wx.reLaunch({ url: HOME_URL })
   }
 })
