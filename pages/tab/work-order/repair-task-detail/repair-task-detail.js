@@ -1,3 +1,5 @@
+const { readWorkOrderLink, prepareDetail } = require('../../../../utils/work-order-link.js')
+
 Page({
   data: {
     loading: true,
@@ -19,14 +21,14 @@ Page({
   },
 
   onLoad(options) {
+    this.workOrderLink = readWorkOrderLink(options, 'repair')
     const taskId = options.id ? decodeURIComponent(String(options.id)) : ''
     this.setData({ taskId })
-    this.loadDetail()
   },
 
-  onShow() {
+  async onShow() {
     // 从申请/验收页返回时刷新详情
-    if (this.data.taskId) {
+    if (this.data.taskId && await prepareDetail(this)) {
       this.loadDetail()
     }
   },

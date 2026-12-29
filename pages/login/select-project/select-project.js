@@ -1,4 +1,5 @@
 const { openAfterLogin } = require('../../../utils/work-order-link.js')
+const { offerBinding } = require('../../../utils/wecom-binding.js')
 const DRAFT_KEY = 'tpaas_mp_login_draft'
 const STORAGE_TOKEN = 'tpaas_mp_access_token'
 
@@ -151,6 +152,7 @@ Page({
 
   // 确认选择
   async onConfirm() {
+    if (this.data.submitting) return
     const draft = this.data.draft || wx.getStorageSync(DRAFT_KEY)
     
     if (!draft?.tenantId) {
@@ -214,11 +216,11 @@ Page({
         app.setProjectInfo(currentProject)
       }
       
-      this.showToast('登录成功')
-      
-      setTimeout(() => {
-        openAfterLogin(app)
-      }, 400)
+      const initial = step2.result.wecomBinding
+      const status = await offerBinding(app, initial).catch(() => initial)
+      if (app.globalData.token !== token) return
+      openAfterLogin(app)
+      if (status?.bound && !initial?.bound) this.showToast('企业微信绑定成功')
     } catch (error) {
       console.error('登录失败:', error)
     } finally {

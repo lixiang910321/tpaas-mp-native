@@ -18,6 +18,7 @@ function setup(post = async () => ({ isSuccess: 1 })) {
   }
   let page
   vm.runInNewContext(source, {
+    require: require('node:module').createRequire(path.resolve(__dirname, '../pages/tab/work-order/repair-task-detail/repair-task-detail.js')),
     Page(value) { page = value },
     getApp: () => app,
     wx: {
